@@ -1,0 +1,16 @@
+out/
+out2/
+out3/
+out4/
+outB/
+outFinal/
+outFinal2/
+outH/
+outV6/
+outV6b/
+runA/
+runB/
+input/
+.DS_Store
+node_modules/
+*.log

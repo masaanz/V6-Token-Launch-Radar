@@ -1,4 +1,4 @@
-// Token Radar V8 — Deterministic Node 22 Entrypoint (Zero External Dependencies)
+// Token Radar V9 — Deterministic Node 22 Entrypoint (Zero External Dependencies)
 // Reads sealed snapshot from /input/snapshot.json (or --input <file|dir>), runs the shared
 // dashboard/model.js engine, writes /output/board.json + /output/data.js, copies dashboard/
 // and screenshots/ to /output, and builds /output/dossier.json via vendor/makefun-board.ts.
@@ -23,7 +23,7 @@ function arg(name: string, fallback: string): string {
 const inputArg = arg('input', process.env.MAKEFUN_INPUT_DIR ?? '/input');
 const inputFile = inputArg.endsWith('.json') ? inputArg : join(inputArg, 'snapshot.json');
 if (!existsSync(inputFile)) {
-  process.stderr.write(`token radar v8: no snapshot at ${inputFile}\n`);
+  process.stderr.write(`token radar v9: no snapshot at ${inputFile}\n`);
   process.exit(2);
 }
 
@@ -47,7 +47,7 @@ const model = (globalThis as unknown as {
 const { board, radar } = model.buildRadar(snapshot);
 const issue = model.boardIssue(board, snapshot);
 if (issue !== null) {
-  process.stderr.write(`token radar v8: board rejected by gate: ${issue}\n`);
+  process.stderr.write(`token radar v9: board rejected by gate: ${issue}\n`);
   process.exit(1);
 }
 
@@ -83,12 +83,12 @@ function copyRegularFiles(from: string, to: string): string[] {
 const dashFiles = copyRegularFiles(join(here, 'dashboard'), join(out, 'dashboard'));
 const shots = copyRegularFiles(join(here, 'screenshots'), join(out, 'screenshots'));
 if (shots.length < 3 || shots.length > 4) {
-  process.stderr.write(`token radar v8: screenshots/ holds ${shots.length} images (need 3..4)\n`);
+  process.stderr.write(`token radar v9: screenshots/ holds ${shots.length} images (need 3..4)\n`);
   process.exit(1);
 }
 for (const name of shots) {
   if (!IMAGE_NAME.test(name)) {
-    process.stderr.write(`token radar v8: bad screenshot name ${name}\n`);
+    process.stderr.write(`token radar v9: bad screenshot name ${name}\n`);
     process.exit(1);
   }
 }
@@ -101,7 +101,7 @@ const dossierJson = buildDossier(out, {
 const dossierParsed = JSON.parse(Buffer.from(dossierJson).toString('utf8')) as { text: string };
 const dossierBytes = Buffer.byteLength(dossierParsed.text, 'utf8');
 if (dossierParsed.text.includes('[Cut at') || dossierParsed.text.includes('lines not shown.]')) {
-  process.stderr.write(`token radar v8: dossier text truncated (${dossierBytes} / ${TEXT_MAX_BYTES} bytes)\n`);
+  process.stderr.write(`token radar v9: dossier text truncated (${dossierBytes} / ${TEXT_MAX_BYTES} bytes)\n`);
   process.exit(1);
 }
 writeFileSync(join(out, 'dossier.json'), dossierJson, { mode: 0o644 });
@@ -110,6 +110,6 @@ const c = radar.counts;
 const vm = radar.valModel;
 const om = radar.oddsModel;
 process.stdout.write(
-  `token radar v8: ${c.total} protocols (${c.ranked} ranked: ${c.watchlist} WL + ${c.offlist} off-list + ${c.early} early; ${c.liveTotal} live; ${c.setAsideTotal} set-aside)\n` +
-  `token radar v8: OLS WF med x${vm.wfMed.toFixed(2)} (mean x${vm.wfMean.toFixed(2)}), LOO x${vm.looMed.toFixed(2)}, honesty ${(vm.honesty.p50 * 100).toFixed(1)}%/${(vm.honesty.p80 * 100).toFixed(1)}%, odds 10F Brier ${om.cvBrier.toFixed(4)}/AUC ${om.cvAuc.toFixed(3)} (WF ${om.wfBrier.toFixed(4)}/${om.wfAuc.toFixed(3)}), checksum ${radar.checksum}, dossier ${dossierBytes}/${TEXT_MAX_BYTES}B (0 cut), dossier.json ${dossierJson.byteLength}B, dashboard ${dashFiles.length} files, screenshots ${shots.length}\n`,
+  `token radar v9: ${c.total} protocols (${c.ranked} ranked: ${c.watchlist} WL + ${c.offlist} off-list + ${c.early} early; ${c.liveTotal} live; ${c.setAsideTotal} set-aside)\n` +
+  `token radar v9: OLS WF med x${vm.wfMed.toFixed(2)} (mean x${vm.wfMean.toFixed(2)}), LOO x${vm.looMed.toFixed(2)}, honesty ${(vm.honesty.p50 * 100).toFixed(1)}%/${(vm.honesty.p80 * 100).toFixed(1)}%, odds 10F Brier ${om.cvBrier.toFixed(4)}/AUC ${om.cvAuc.toFixed(3)} (WF ${om.wfBrier.toFixed(4)}/${om.wfAuc.toFixed(3)}), checksum ${radar.checksum}, dossier ${dossierBytes}/${TEXT_MAX_BYTES}B (0 cut), dossier.json ${dossierJson.byteLength}B, dashboard ${dashFiles.length} files, screenshots ${shots.length}\n`,
 );

@@ -89,18 +89,28 @@ for (const name of shots) {
   }
 }
 
-writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, {
-    text_max_bytes: TEXT_MAX_BYTES,
-    screenshots: SCREENSHOT_CAPS,
-    dashboard: { max_files: 400, max_bytes: 4_194_304 },
-  }),
-  { mode: 0o644 },
-);
+const dossierJson = buildDossier(out, {
+  text_max_bytes: TEXT_MAX_BYTES,
+  screenshots: SCREENSHOT_CAPS,
+  dashboard: { max_files: 400, max_bytes: 4_194_304 },
+});
+const dossierParsed = JSON.parse(Buffer.from(dossierJson).toString('utf8')) as { text: string };
+const dossierBytes = Buffer.byteLength(dossierParsed.text, 'utf8');
+if (dossierParsed.text.includes('[Cut at') || dossierParsed.text.includes('lines not shown.]')) {
+  process.stderr.write(`token radar v6: dossier text truncated (${dossierBytes} / ${TEXT_MAX_BYTES} bytes)\n`);
+  process.exit(1);
+}
+writeFileSync(join(out, 'dossier.json'), dossierJson, { mode: 0o644 });
 
 const c = radar.counts;
+const vm = radar.valModel as unknown as {
+  wfMed: number;
+  looMed: number;
+  keptFeats: string[];
+  lambda: number | null;
+  honesty: { p50: number; p80: number };
+};
 process.stdout.write(
   `token radar v6: ${c.total} protocols (${c.ranked} ranked: ${c.watchlist} WL + ${c.offlist} off-list + ${c.early} early; ${c.liveTotal} live; ${c.setAsideTotal} set-aside)\n` +
-  `token radar v6: WF med x${radar.valModel.wfMed.toFixed(2)}, LOO x${radar.valModel.looMed.toFixed(2)}, odds 10F Brier ${radar.oddsModel.cvBrier.toFixed(3)} / AUC ${radar.oddsModel.cvAuc.toFixed(3)}, checksum ${radar.checksum}, dashboard ${dashFiles.length} files, screenshots ${shots.length}\n`,
+  `token radar v6: ridge [${vm.keptFeats.join('+') || 'ols'}] lam=${vm.lambda ?? 0}, WF med x${vm.wfMed.toFixed(2)}, LOO x${vm.looMed.toFixed(2)}, honesty ${(vm.honesty.p50 * 100).toFixed(1)}%/${(vm.honesty.p80 * 100).toFixed(1)}%, odds 10F Brier ${radar.oddsModel.cvBrier.toFixed(3)} / AUC ${radar.oddsModel.cvAuc.toFixed(3)}, checksum ${radar.checksum}, dossier ${dossierBytes}/${TEXT_MAX_BYTES}B (0 cut), dashboard ${dashFiles.length} files, screenshots ${shots.length}\n`,
 );
